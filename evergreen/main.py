@@ -9,13 +9,21 @@ from evergreen.api.pw_client import PWClient
 from evergreen.config import Config, load_config
 from evergreen.db.client import Database
 from evergreen.db.repositories.guilds import GuildRepository
+from evergreen.db.repositories.members import MemberRepository
+from evergreen.db.repositories.roles import RoleRepository
 from evergreen.db.repositories.wars import WarRepository
+from evergreen.services.linking import LinkingService
 from evergreen.services.setup import SetupService
 from evergreen.services.war_alerts import WarAlertService
 from evergreen.utils.crypto import SecretBox
 
 log = logging.getLogger("evergreen")
-EXTENSIONS = ("evergreen.commands.setup", "evergreen.tasks.war_alerts")
+EXTENSIONS = (
+    "evergreen.commands.setup",
+    "evergreen.commands.link",
+    "evergreen.commands.govrole",
+    "evergreen.tasks.war_alerts",
+)
 
 
 class EvergreenBot(commands.Bot):
@@ -30,6 +38,8 @@ class EvergreenBot(commands.Bot):
         guilds, box = GuildRepository(db), SecretBox(self.config.encryption_key)
         self.setup_service = SetupService(api, guilds, box)
         self.war_alerts = WarAlertService(api, guilds, WarRepository(db), box)
+        self.guild_repo, self.roles = guilds, RoleRepository(db)
+        self.linking = LinkingService(api, guilds, MemberRepository(db), box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

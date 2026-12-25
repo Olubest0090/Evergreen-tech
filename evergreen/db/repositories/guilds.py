@@ -37,5 +37,11 @@ class GuildRepository:
         rows = await self._db.select("guild_channels", guild_id=guild_id)
         return {row["purpose"]: row["channel_id"] for row in rows}
 
+    async def ensure(self, guild_id: int, name: str) -> None:
+        await self._db.upsert("guilds", {"guild_id": guild_id, "name": name}, "guild_id")
+
+    async def credentials(self, guild_id: int) -> list[dict]:
+        return await self._db.select("alliance_credentials", guild_id=guild_id)
+
     async def all_credentials(self) -> list[dict]:
         return await self._db.select("alliance_credentials")

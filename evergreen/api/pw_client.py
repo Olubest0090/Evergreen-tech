@@ -1,6 +1,7 @@
 """Politics & War GraphQL API. Each call uses the caller's own key."""
 import aiohttp
 
+from evergreen.models.nation import Nation
 from evergreen.models.war import War
 
 API_URL = "https://api.politicsandwar.com/graphql"
@@ -17,6 +18,12 @@ _ALLIANCE_WARS = f"""query($id: [Int]) {{
 }}"""
 
 _KEY_OWNER = "query { me { nation { alliance_id alliance_position alliance { name } } } }"
+
+_NATION = """query($id: [Int], $name: [String]) {
+  nations(id: $id, nation_name: $name, first: 1) { data {
+    id nation_name leader_name discord alliance_id score num_cities alliance { name }
+  } }
+}"""
 
 
 class PWApiError(Exception):
@@ -46,6 +53,25 @@ class PWClient:
         """The alliance and position of the nation that owns this key."""
         data = await self._query(api_key, _KEY_OWNER)
         return data["me"]["nation"]
+
+    async def find_nation(self, api_key: str, search: int | str) -> Nation | None:
+        """Look up a nation by id (int) or exact name (str)."""
+        variables = {"id": [search]} if isinstance(search, int) else {"name": [search]}
+        data = await self._query(api_key, _NATION, variables)
+        rows = data["nations"]["data"]
+        if not rows:
+            return None
+        raw = rows[0]
+        return Nation(
+            nation_id=int(raw["id"]),
+            name=raw["nation_name"],
+            leader=raw["leader_name"],
+            discord=raw.get("discord") or "",
+            alliance_id=int(raw.get("alliance_id") or 0),
+            alliance_name=(raw.get("alliance") or {}).get("name") or "None",
+            score=float(raw.get("score") or 0),
+            cities=int(raw.get("num_cities") or 0),
+        )
 
     async def active_wars(self, api_key: str, alliance_id: int) -> list[War]:
         data = await self._query(api_key, _ALLIANCE_WARS, {"id": [alliance_id]})

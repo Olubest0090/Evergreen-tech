@@ -27,6 +27,12 @@ class Database:
         params = {column: f"eq.{value}" for column, value in filters.items()}
         return await self._request("GET", table, params=params)
 
+    async def delete(self, table: str, **filters) -> None:
+        if not filters:
+            raise DatabaseError(f"Refusing to delete every row of {table}")
+        params = {column: f"eq.{value}" for column, value in filters.items()}
+        await self._request("DELETE", table, params=params)
+
     async def upsert(self, table: str, row: dict, on_conflict: str) -> None:
         await self._request(
             "POST",
