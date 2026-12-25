@@ -1,20 +1,43 @@
 """Start the bot."""
 import logging
 
+import aiohttp
 import discord
 from discord.ext import commands
 
-from evergreen.config import load_config
+from evergreen.api.pw_client import PWClient
+from evergreen.config import Config, load_config
+from evergreen.db.client import Database
+from evergreen.db.repositories.guilds import GuildRepository
+from evergreen.db.repositories.wars import WarRepository
+from evergreen.services.setup import SetupService
+from evergreen.services.war_alerts import WarAlertService
+from evergreen.utils.crypto import SecretBox
 
 log = logging.getLogger("evergreen")
+EXTENSIONS = ("evergreen.commands.setup", "evergreen.tasks.war_alerts")
 
 
 class EvergreenBot(commands.Bot):
-    def __init__(self) -> None:
+    def __init__(self, config: Config) -> None:
         super().__init__(command_prefix="!", intents=discord.Intents.default())
+        self.config = config
 
     async def setup_hook(self) -> None:
+        self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30))
+        api = PWClient(self.session)
+        db = Database(self.session, self.config.supabase_url, self.config.supabase_service_key)
+        guilds, box = GuildRepository(db), SecretBox(self.config.encryption_key)
+        self.setup_service = SetupService(api, guilds, box)
+        self.war_alerts = WarAlertService(api, guilds, WarRepository(db), box)
+        for extension in EXTENSIONS:
+            await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands
+
+    async def close(self) -> None:
+        await super().close()
+        if hasattr(self, "session"):
+            await self.session.close()
 
     async def on_ready(self) -> None:
         log.info("Logged in as %s", self.user)
@@ -23,7 +46,7 @@ class EvergreenBot(commands.Bot):
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     config = load_config()
-    EvergreenBot().run(config.discord_token, log_handler=None)
+    EvergreenBot(config).run(config.discord_token, log_handler=None)
 
 
 if __name__ == "__main__":
