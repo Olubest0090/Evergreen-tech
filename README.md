@@ -4,8 +4,13 @@ A Discord bot for Politics & War alliances. One bot serves many servers and many
 
 ## Setup
 
-1. Create a new Supabase project and run `database/migrations/001_core.sql` in the SQL Editor.
-2. Copy `.env.example` to `.env` and fill it in.
+1. In a new Supabase project, run the files in `database/migrations/` in number order.
+2. Copy `.env.example` to `.env` and fill it in. Create `ENCRYPTION_KEY` with:
+
+```
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
 3. Install and start:
 
 ```
@@ -13,8 +18,10 @@ pip install -r requirements.txt
 python -m evergreen.main
 ```
 
+4. In Discord, a server administrator runs `/setup`.
+
 See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 
-## Status
+## Features
 
-Project skeleton and core tables. Features are being added one at a time.
+- War alerts (offensive and defensive)
