@@ -21,8 +21,17 @@ _KEY_OWNER = "query { me { nation { alliance_id alliance_position alliance { nam
 
 _NATION = """query($id: [Int], $name: [String]) {
   nations(id: $id, nation_name: $name, first: 1) { data {
-    id nation_name leader_name discord alliance_id score num_cities alliance { name }
+    id nation_name leader_name discord alliance_id alliance_position score num_cities
+    alliance { name }
   } }
+}"""
+
+_ALLIANCE = """query($id: [Int], $name: [String]) {
+  alliances(id: $id, name: $name, first: 1) { data { id name } }
+}"""
+
+_TOP = """query($limit: Int) {
+  alliances(first: $limit, orderBy: [{column: SCORE, order: DESC}]) { data { id } }
 }"""
 
 
@@ -71,7 +80,20 @@ class PWClient:
             alliance_name=(raw.get("alliance") or {}).get("name") or "None",
             score=float(raw.get("score") or 0),
             cities=int(raw.get("num_cities") or 0),
+            position=raw.get("alliance_position") or "",
         )
+
+    async def find_alliance(self, api_key: str, search: int | str) -> tuple[int, str] | None:
+        """(id, name) of an alliance, by id (int) or exact name (str)."""
+        variables = {"id": [search]} if isinstance(search, int) else {"name": [search]}
+        rows = (await self._query(api_key, _ALLIANCE, variables))["alliances"]["data"]
+        return (int(rows[0]["id"]), rows[0]["name"]) if rows else None
+
+    async def top_alliance_ids(self, api_key: str, limit: int) -> set[int]:
+        rows = (await self._query(api_key, _TOP, {"limit": limit}))["alliances"]["data"]
+        if not rows:
+            raise PWApiError("No alliance ranking returned")
+        return {int(row["id"]) for row in rows}
 
     async def active_wars(self, api_key: str, alliance_id: int) -> list[War]:
         data = await self._query(api_key, _ALLIANCE_WARS, {"id": [alliance_id]})

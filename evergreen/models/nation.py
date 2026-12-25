@@ -12,3 +12,4 @@ class Nation:
     alliance_name: str
     score: float
     cities: int
+    position: str = ""
