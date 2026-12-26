@@ -7,6 +7,7 @@ from discord.ext import commands
 
 from evergreen.api.combat import CombatApi
 from evergreen.api.pw_client import PWClient
+from evergreen.api.spies import SpyApi
 from evergreen.api.targets import TargetApi
 from evergreen.config import Config, load_config
 from evergreen.db.client import Database
@@ -15,6 +16,7 @@ from evergreen.db.repositories.features import FeatureRepository
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
 from evergreen.db.repositories.roles import RoleRepository
+from evergreen.db.repositories.spies import SpyRepository
 from evergreen.db.repositories.war_rooms import WarRoomRepository
 from evergreen.db.repositories.wars import WarRepository
 from evergreen.services.advisor import AdvisorService
@@ -23,6 +25,7 @@ from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
 from evergreen.services.linking import LinkingService
 from evergreen.services.setup import SetupService
+from evergreen.services.spy_alerts import SpyAlertService
 from evergreen.services.war_alerts import WarAlertService
 from evergreen.services.war_rooms import WarRoomService
 from evergreen.utils.crypto import SecretBox
@@ -38,8 +41,10 @@ EXTENSIONS = (
     "evergreen.commands.orders",
     "evergreen.commands.find",
     "evergreen.commands.war_advisor",
+    "evergreen.commands.spy",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
+    "evergreen.tasks.spy_alerts",
 )
 
 
@@ -68,6 +73,8 @@ class EvergreenBot(commands.Bot):
         self.advisor = AdvisorService(
             CombatApi(self.session), guilds, MemberRepository(db), self.war_room_repo, box
         )
+        self.spy_repo = SpyRepository(db)
+        self.spy_alerts = SpyAlertService(SpyApi(self.session), guilds, self.spy_repo, box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands
