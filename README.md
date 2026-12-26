@@ -33,3 +33,4 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - War rooms: `/warroom enable`, `disable` (the bot needs Manage Channels and Manage Roles)
 - War orders: `/order`
 - Automatic counter DMs: `/counterdm` (off by default)
+- Target finders: `/raid`, `/warfind`
