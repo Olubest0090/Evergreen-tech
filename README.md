@@ -36,3 +36,6 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Target finders: `/raid`, `/warfind`
 - Battle simulator and advice: `/simulate`, `/waradvice`
 - Spy loss alerts: `/spyalerts enable`, `disable`
+- Reminders: `/remind add`, `list`, `cancel`
+- Self-roles: `/selfrole create`, `add`
+- Member messages: `/massdm`

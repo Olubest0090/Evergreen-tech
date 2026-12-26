@@ -15,7 +15,9 @@ from evergreen.db.repositories.coalitions import CoalitionRepository
 from evergreen.db.repositories.features import FeatureRepository
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
+from evergreen.db.repositories.reminders import ReminderRepository
 from evergreen.db.repositories.roles import RoleRepository
+from evergreen.db.repositories.selfroles import SelfRoleRepository
 from evergreen.db.repositories.spies import SpyRepository
 from evergreen.db.repositories.war_rooms import WarRoomRepository
 from evergreen.db.repositories.wars import WarRepository
@@ -24,6 +26,7 @@ from evergreen.services.coalitions import CoalitionService
 from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
 from evergreen.services.linking import LinkingService
+from evergreen.services.roster import RosterService
 from evergreen.services.setup import SetupService
 from evergreen.services.spy_alerts import SpyAlertService
 from evergreen.services.war_alerts import WarAlertService
@@ -42,9 +45,13 @@ EXTENSIONS = (
     "evergreen.commands.find",
     "evergreen.commands.war_advisor",
     "evergreen.commands.spy",
+    "evergreen.commands.reminders",
+    "evergreen.commands.selfrole",
+    "evergreen.commands.massdm",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
+    "evergreen.tasks.reminders",
 )
 
 
@@ -75,6 +82,8 @@ class EvergreenBot(commands.Bot):
         )
         self.spy_repo = SpyRepository(db)
         self.spy_alerts = SpyAlertService(SpyApi(self.session), guilds, self.spy_repo, box)
+        self.reminders, self.selfroles = ReminderRepository(db), SelfRoleRepository(db)
+        self.roster = RosterService(api, guilds, MemberRepository(db), box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

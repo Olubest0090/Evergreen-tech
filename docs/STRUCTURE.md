@@ -19,7 +19,8 @@
 
 ## Rules
 
-1. `commands/` and `tasks/` call `services/`, never the database or API directly.
+1. `commands/` and `tasks/` use `services/` for game logic and API data. Simple settings
+   may go straight to a repository.
 2. Only `db/` talks to Supabase. Only `api/` talks to Politics & War.
 3. Every server-specific query filters by `guild_id`.
 4. Keep files under about 400 lines. Split them when they grow.
