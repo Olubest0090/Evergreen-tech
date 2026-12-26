@@ -4,6 +4,12 @@ from datetime import datetime, timedelta, timezone
 from evergreen.models.fighter import Fighter
 
 MAX_IDLE = timedelta(hours=72)
+FRESH_TURNS = 57  # wars start with 60 turns
+
+
+def is_fresh(turns_left: int) -> bool:
+    """Only new wars trigger DMs, so a first check does not message everyone."""
+    return turns_left >= FRESH_TURNS
 
 
 def in_range(attacker_score: float, target_score: float) -> bool:

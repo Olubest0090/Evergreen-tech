@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from evergreen.api.pw_client import parse_fighter
-from evergreen.services.counter_rules import rank
+from evergreen.services.counter_rules import is_fresh, rank
 
 NOW = datetime(2027, 1, 10, tzinfo=timezone.utc)
 
@@ -21,3 +21,8 @@ def test_rank_filters_and_sorts():
         _fighter(6, score=100),
     ]
     assert [f.nation_id for f in rank(fighters, 99, 1500, NOW)] == [2, 1]
+
+
+def test_only_new_wars_are_fresh():
+    assert is_fresh(60)
+    assert not is_fresh(40)

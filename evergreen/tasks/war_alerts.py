@@ -5,9 +5,13 @@ import discord
 from discord.ext import commands, tasks
 
 from evergreen.models.war import War
+from evergreen.services.counter import FEATURE
+from evergreen.services.counter_rules import is_fresh
+from evergreen.utils.dm import send_dms
 
 log = logging.getLogger("evergreen.war_alerts")
 NATION_URL = "https://politicsandwar.com/nation/id="
+COUNTERS_ASKED = 5
 
 
 def war_embed(war: War) -> discord.Embed:
@@ -34,6 +38,22 @@ class WarAlerts(commands.Cog):
     async def _send(self, channel_id: int, war: War) -> None:
         channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
         await channel.send(embed=war_embed(war))
+        if war.side == "defense" and is_fresh(war.turns_left):
+            try:
+                await self._ask_counters(channel.guild, war)
+            except Exception:
+                # The alert is posted; a DM problem must not repost it
+                log.exception("Counter DMs failed for war %s", war.war_id)
+
+    async def _ask_counters(self, guild: discord.Guild, war: War) -> None:
+        if not await self.bot.features.is_on(guild.id, FEATURE):
+            return
+        _, _, top = await self.bot.counters.find(guild.id, str(war.attacker_id), COUNTERS_ASKED)
+        text = (
+            f"Counter needed: **{war.attacker_name}** attacked {war.defender_name}.\n"
+            f"{NATION_URL}{war.attacker_id}\nCheck with MA before declaring."
+        )
+        await send_dms(guild, [user_id for _, user_id in top if user_id], text)
 
     @tasks.loop(minutes=2)
     async def check(self) -> None:

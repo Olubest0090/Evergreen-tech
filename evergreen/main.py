@@ -9,6 +9,7 @@ from evergreen.api.pw_client import PWClient
 from evergreen.config import Config, load_config
 from evergreen.db.client import Database
 from evergreen.db.repositories.coalitions import CoalitionRepository
+from evergreen.db.repositories.features import FeatureRepository
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
 from evergreen.db.repositories.roles import RoleRepository
@@ -30,6 +31,7 @@ EXTENSIONS = (
     "evergreen.commands.coalition",
     "evergreen.commands.counter",
     "evergreen.commands.war_room",
+    "evergreen.commands.orders",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
 )
@@ -53,6 +55,7 @@ class EvergreenBot(commands.Bot):
         self.counters = CounterService(api, guilds, MemberRepository(db), box)
         self.war_room_repo = WarRoomRepository(db)
         self.war_rooms = WarRoomService(api, guilds, MemberRepository(db), self.roles, box)
+        self.features = FeatureRepository(db)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands
