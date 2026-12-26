@@ -34,3 +34,4 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - War orders: `/order`
 - Automatic counter DMs: `/counterdm` (off by default)
 - Target finders: `/raid`, `/warfind`
+- Battle simulator and advice: `/simulate`, `/waradvice`
