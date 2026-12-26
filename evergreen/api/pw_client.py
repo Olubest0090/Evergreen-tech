@@ -1,6 +1,7 @@
 """Politics & War GraphQL API. Each call uses the caller's own key."""
 import aiohttp
 
+from evergreen.models.fighter import Fighter
 from evergreen.models.nation import Nation
 from evergreen.models.war import War
 
@@ -32,6 +33,13 @@ _ALLIANCE = """query($id: [Int], $name: [String]) {
 
 _TOP = """query($limit: Int) {
   alliances(first: $limit, orderBy: [{column: SCORE, order: DESC}]) { data { id } }
+}"""
+
+_FIGHTERS = """query($id: [Int]) {
+  alliances(id: $id, first: 1) { data { nations {
+    id nation_name alliance_position score soldiers tanks aircraft ships last_active
+    pirate_economy advanced_pirate_economy offensive_wars { turns_left }
+  } } }
 }"""
 
 
@@ -95,6 +103,13 @@ class PWClient:
             raise PWApiError("No alliance ranking returned")
         return {int(row["id"]) for row in rows}
 
+    async def fighters(self, api_key: str, alliance_id: int) -> list[Fighter]:
+        data = await self._query(api_key, _FIGHTERS, {"id": [alliance_id]})
+        alliances = data["alliances"]["data"]
+        if not alliances:
+            raise PWApiError(f"No data for alliance {alliance_id}")
+        return [parse_fighter(raw) for raw in alliances[0]["nations"]]
+
     async def active_wars(self, api_key: str, alliance_id: int) -> list[War]:
         data = await self._query(api_key, _ALLIANCE_WARS, {"id": [alliance_id]})
         alliances = data["alliances"]["data"]
@@ -102,6 +117,27 @@ class PWClient:
             # An empty answer is not the same as "no wars"
             raise PWApiError(f"No data for alliance {alliance_id}")
         return parse_wars(alliances[0]["nations"])
+
+
+def parse_fighter(raw: dict) -> Fighter:
+    wars = raw.get("offensive_wars") or []
+    if raw.get("advanced_pirate_economy"):
+        max_wars = 7
+    else:
+        max_wars = 6 if raw.get("pirate_economy") else 5
+    return Fighter(
+        nation_id=int(raw["id"]),
+        name=raw["nation_name"],
+        position=raw.get("alliance_position") or "",
+        score=float(raw.get("score") or 0),
+        soldiers=raw.get("soldiers") or 0,
+        tanks=raw.get("tanks") or 0,
+        aircraft=raw.get("aircraft") or 0,
+        ships=raw.get("ships") or 0,
+        offensive_wars=sum(1 for war in wars if (war.get("turns_left") or 0) > 0),
+        max_wars=max_wars,
+        last_active=raw.get("last_active") or "",
+    )
 
 
 def parse_wars(nations: list[dict]) -> list[War]:

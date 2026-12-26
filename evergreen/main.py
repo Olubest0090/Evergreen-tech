@@ -14,6 +14,7 @@ from evergreen.db.repositories.members import MemberRepository
 from evergreen.db.repositories.roles import RoleRepository
 from evergreen.db.repositories.wars import WarRepository
 from evergreen.services.coalitions import CoalitionService
+from evergreen.services.counter import CounterService
 from evergreen.services.linking import LinkingService
 from evergreen.services.setup import SetupService
 from evergreen.services.war_alerts import WarAlertService
@@ -25,6 +26,7 @@ EXTENSIONS = (
     "evergreen.commands.link",
     "evergreen.commands.govrole",
     "evergreen.commands.coalition",
+    "evergreen.commands.counter",
     "evergreen.tasks.war_alerts",
 )
 
@@ -44,6 +46,7 @@ class EvergreenBot(commands.Bot):
         self.guild_repo, self.roles = guilds, RoleRepository(db)
         self.linking = LinkingService(api, guilds, MemberRepository(db), box)
         self.coalitions = CoalitionService(api, guilds, CoalitionRepository(db), box)
+        self.counters = CounterService(api, guilds, MemberRepository(db), box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

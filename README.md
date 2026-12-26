@@ -29,3 +29,4 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Government roles: `/govrole set`, `/govrole list`
 - Coalitions: `/coalition add`, `remove`, `list`
 - Do-Not-Raid: `/dnr top`, `/dnr check`
+- Counters: `/counter`
