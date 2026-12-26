@@ -39,3 +39,5 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Reminders: `/remind add`, `list`, `cancel`
 - Self-roles: `/selfrole create`, `add`
 - Member messages: `/massdm`
+- Interview tickets: `/ticket setup`
+- Alliance audit: `/audit`
