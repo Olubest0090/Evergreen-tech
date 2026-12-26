@@ -7,6 +7,7 @@ from discord.ext import commands
 
 from evergreen.api.audit import AuditApi
 from evergreen.api.combat import CombatApi
+from evergreen.api.members import MemberApi
 from evergreen.api.pw_client import PWClient
 from evergreen.api.spies import SpyApi
 from evergreen.api.targets import TargetApi
@@ -29,6 +30,7 @@ from evergreen.services.coalitions import CoalitionService
 from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
 from evergreen.services.linking import LinkingService
+from evergreen.services.member_rooms import MemberRoomService
 from evergreen.services.roster import RosterService
 from evergreen.services.setup import SetupService
 from evergreen.services.spy_alerts import SpyAlertService
@@ -53,10 +55,12 @@ EXTENSIONS = (
     "evergreen.commands.massdm",
     "evergreen.commands.tickets",
     "evergreen.commands.audit",
+    "evergreen.commands.member_rooms",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
     "evergreen.tasks.reminders",
+    "evergreen.tasks.member_rooms",
 )
 
 
@@ -91,6 +95,9 @@ class EvergreenBot(commands.Bot):
         self.roster = RosterService(api, guilds, MemberRepository(db), box)
         self.tickets = TicketRepository(db)
         self.audits = AuditService(AuditApi(self.session), guilds, box)
+        self.member_rooms = MemberRoomService(
+            MemberApi(self.session), guilds, MemberRepository(db), self.roles, box
+        )
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

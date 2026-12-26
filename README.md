@@ -41,3 +41,4 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Member messages: `/massdm`
 - Interview tickets: `/ticket setup`
 - Alliance audit: `/audit`
+- Member rooms: `/memberrooms` (previews by default), `/activity`
