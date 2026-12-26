@@ -4,8 +4,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from evergreen.commands.common import is_staff, reply
+from evergreen.errors import UserError
 from evergreen.services.counter import FEATURE
-from evergreen.services.linking import LinkError
 from evergreen.utils.dm import send_dms
 
 MAX_RECIPIENTS = 25
@@ -13,7 +13,7 @@ MAX_RECIPIENTS = 25
 
 async def _require_ma(interaction: discord.Interaction) -> None:
     if not await is_staff(interaction, "MA"):
-        raise LinkError("Only admins or MA can use this.")
+        raise UserError("Only admins or MA can use this.")
 
 
 class Orders(commands.Cog):

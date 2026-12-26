@@ -5,9 +5,10 @@ from evergreen.api.targets import TargetApi
 from evergreen.db.repositories.coalitions import CoalitionRepository
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
+from evergreen.errors import UserError
 from evergreen.models.target import Target
 from evergreen.services.dnr_rules import is_protected
-from evergreen.services.linking import LinkError
+from evergreen.services.server import server_keys
 from evergreen.services.target_rules import rank
 from evergreen.utils.crypto import SecretBox
 
@@ -26,18 +27,15 @@ class FinderService:
 
     async def _start(self, guild_id: int, user_id: int):
         """(api key, own alliance ids, lowest score, highest score)."""
-        rows = await self._guilds.credentials(guild_id)
-        if not rows:
-            raise LinkError("An administrator needs to run /setup first.")
-        key = self._box.decrypt(rows[0]["api_key_enc"])
+        keys = await server_keys(self._guilds, self._box, guild_id)
+        key = next(iter(keys.values()))
         nation_id = await self._members.nation_of(user_id)
         if not nation_id:
-            raise LinkError("Link your nation first with /link.")
+            raise UserError("Link your nation first with /link.")
         me = await self._api.find_nation(key, nation_id)
         if not me:
-            raise LinkError("Your nation could not be loaded.")
-        own = {row["alliance_id"] for row in rows}
-        return key, own, me.score * 0.75, me.score * 2.5
+            raise UserError("Your nation could not be loaded.")
+        return key, set(keys), me.score * 0.75, me.score * 2.5
 
     async def raids(self, guild_id: int, user_id: int, days: int) -> tuple[list[Target], bool]:
         key, own, low, high = await self._start(guild_id, user_id)
@@ -64,6 +62,6 @@ class FinderService:
             {r["alliance_id"] for r in rows if r["bloc_type"] == "ENEMIES"} - own
         )
         if not enemy_ids:
-            raise LinkError("Add an enemy first with /coalition add.")
+            raise UserError("Add an enemy first with /coalition add.")
         targets, complete = await self._api.search(key, low, high, enemy_ids)
         return rank(targets, datetime.now(timezone.utc)), complete

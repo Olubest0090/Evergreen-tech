@@ -2,9 +2,11 @@
 from evergreen.api.pw_client import PWClient
 from evergreen.db.repositories.coalitions import CoalitionRepository
 from evergreen.db.repositories.guilds import GuildRepository
+from evergreen.errors import UserError
 from evergreen.models.nation import Nation
 from evergreen.services.dnr_rules import is_protected
-from evergreen.services.linking import LinkError, parse_search
+from evergreen.services.linking import parse_search
+from evergreen.services.server import server_keys
 from evergreen.utils.crypto import SecretBox
 
 
@@ -20,16 +22,14 @@ class CoalitionService:
 
     async def _server(self, guild_id: int) -> tuple[str, set[int]]:
         """An API key and the server's own alliance ids."""
-        rows = await self._guilds.credentials(guild_id)
-        if not rows:
-            raise LinkError("An administrator needs to run /setup first.")
-        return self._box.decrypt(rows[0]["api_key_enc"]), {row["alliance_id"] for row in rows}
+        keys = await server_keys(self._guilds, self._box, guild_id)
+        return next(iter(keys.values())), set(keys)
 
     async def add(self, guild_id: int, alliance: str, bloc: str) -> str:
         key, _ = await self._server(guild_id)
         found = await self._api.find_alliance(key, parse_search_alliance(alliance))
         if not found:
-            raise LinkError("Alliance not found.")
+            raise UserError("Alliance not found.")
         await self._coalitions.add(guild_id, found[0], found[1], bloc)
         return found[1]
 
@@ -41,7 +41,7 @@ class CoalitionService:
             if row["bloc_type"] == bloc and wanted in names:
                 await self._coalitions.remove(guild_id, row["alliance_id"], bloc)
                 return row["alliance_name"]
-        raise LinkError("That alliance is not on this list.")
+        raise UserError("That alliance is not on this list.")
 
     async def lists(self, guild_id: int) -> dict[str, list[str]]:
         grouped: dict[str, list[str]] = {}
@@ -57,7 +57,7 @@ class CoalitionService:
         key, own = await self._server(guild_id)
         nation = await self._api.find_nation(key, parse_search(search))
         if not nation:
-            raise LinkError("Nation not found.")
+            raise UserError("Nation not found.")
         rows = await self._coalitions.all(guild_id)
         blocs = {r["bloc_type"] for r in rows if r["alliance_id"] == nation.alliance_id}
         top_x = await self._coalitions.top_x(guild_id)

@@ -4,12 +4,10 @@ import re
 from evergreen.api.pw_client import PWClient
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
+from evergreen.errors import UserError
 from evergreen.models.nation import Nation
+from evergreen.services.server import server_keys
 from evergreen.utils.crypto import SecretBox
-
-
-class LinkError(Exception):
-    """A message that is safe to show the user."""
 
 
 def parse_search(text: str) -> int | str:
@@ -34,14 +32,11 @@ class LinkingService:
         self._api, self._guilds, self._members, self._box = api, guilds, members, box
 
     async def _find(self, guild_id: int, search: int | str) -> tuple[Nation, set[int]]:
-        keys = await self._guilds.credentials(guild_id)
-        if not keys:
-            raise LinkError("An administrator needs to run /setup first.")
-        api_key = self._box.decrypt(keys[0]["api_key_enc"])
-        nation = await self._api.find_nation(api_key, search)
+        keys = await server_keys(self._guilds, self._box, guild_id)
+        nation = await self._api.find_nation(next(iter(keys.values())), search)
         if not nation:
-            raise LinkError("Nation not found.")
-        return nation, {row["alliance_id"] for row in keys}
+            raise UserError("Nation not found.")
+        return nation, set(keys)
 
     async def link(
         self, guild_id: int, user_id: int, username: str, text: str, by_staff: bool
@@ -50,32 +45,32 @@ class LinkingService:
         nation, ours = await self._find(guild_id, parse_search(text))
         owner = await self._members.user_of(nation.nation_id)
         if owner and owner != user_id:
-            raise LinkError("That nation is already linked to another account.")
+            raise UserError("That nation is already linked to another account.")
         if by_staff:
             # Links are shared by all servers, so staff powers are limited
             if nation.alliance_id not in ours:
-                raise LinkError("You can only link nations in your own alliance.")
+                raise UserError("You can only link nations in your own alliance.")
             current = await self._members.nation_of(user_id)
             if current and current != nation.nation_id:
-                raise LinkError("That member is already linked. They can run /unlink.")
+                raise UserError("That member is already linked. They can run /unlink.")
         elif not tag_matches(nation.discord, username):
-            raise LinkError(f"Set the Discord field on your nation page to: {username}")
+            raise UserError(f"Set the Discord field on your nation page to: {username}")
         await self._members.save(user_id, nation.nation_id)
         return nation
 
     async def unlink(self, guild_id: int, user_id: int, by_staff: bool) -> None:
         current = await self._members.nation_of(user_id)
         if not current:
-            raise LinkError("No nation is linked.")
+            raise UserError("No nation is linked.")
         if by_staff:
             nation, ours = await self._find(guild_id, current)
             if nation.alliance_id not in ours:
-                raise LinkError("That member's nation is outside your alliance.")
+                raise UserError("That member's nation is outside your alliance.")
         await self._members.delete(user_id)
 
     async def whois(self, guild_id: int, user_id: int) -> Nation:
         current = await self._members.nation_of(user_id)
         if not current:
-            raise LinkError("That member has not linked a nation.")
+            raise UserError("That member has not linked a nation.")
         nation, _ = await self._find(guild_id, current)
         return nation

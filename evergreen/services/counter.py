@@ -4,10 +4,12 @@ from datetime import datetime, timezone
 from evergreen.api.pw_client import PWClient
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
+from evergreen.errors import UserError
 from evergreen.models.fighter import Fighter
 from evergreen.models.nation import Nation
 from evergreen.services.counter_rules import rank
-from evergreen.services.linking import LinkError, parse_search
+from evergreen.services.linking import parse_search
+from evergreen.services.server import server_keys
 from evergreen.utils.crypto import SecretBox
 
 SHOWN = 15
@@ -24,17 +26,13 @@ class CounterService:
         self, guild_id: int, search: str, limit: int = SHOWN
     ) -> tuple[Nation, int, list[tuple[Fighter, int | None]]]:
         """(enemy, how many qualify, the strongest ones with their Discord ids)."""
-        rows = await self._guilds.credentials(guild_id)
-        if not rows:
-            raise LinkError("An administrator needs to run /setup first.")
-        key = self._box.decrypt(rows[0]["api_key_enc"])
-        enemy = await self._api.find_nation(key, parse_search(search))
+        keys = await server_keys(self._guilds, self._box, guild_id)
+        enemy = await self._api.find_nation(next(iter(keys.values())), parse_search(search))
         if not enemy:
-            raise LinkError("Nation not found.")
+            raise UserError("Nation not found.")
         fighters: list[Fighter] = []
-        for row in rows:  # main alliance and extensions
-            own_key = self._box.decrypt(row["api_key_enc"])
-            fighters += await self._api.fighters(own_key, row["alliance_id"])
+        for alliance_id, key in keys.items():  # main alliance and extensions
+            fighters += await self._api.fighters(key, alliance_id)
         ranked = rank(fighters, enemy.nation_id, enemy.score, datetime.now(timezone.utc))
         top = [(f, await self._members.user_of(f.nation_id)) for f in ranked[:limit]]
         return enemy, len(ranked), top

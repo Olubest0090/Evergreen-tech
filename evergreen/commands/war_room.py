@@ -4,13 +4,13 @@ from discord import app_commands
 from discord.ext import commands
 
 from evergreen.commands.common import is_staff, reply
-from evergreen.services.linking import LinkError
+from evergreen.errors import UserError
 from evergreen.services.war_rooms import CATEGORY
 
 
 async def _require_ma(interaction: discord.Interaction) -> None:
     if not await is_staff(interaction, "MA"):
-        raise LinkError("Only admins or MA can change this.")
+        raise UserError("Only admins or MA can change this.")
 
 
 class WarRoom(commands.GroupCog, group_name="warroom"):

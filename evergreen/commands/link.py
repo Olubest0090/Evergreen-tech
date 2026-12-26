@@ -4,7 +4,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from evergreen.commands.common import is_staff, reply
-from evergreen.services.linking import LinkError
+from evergreen.errors import UserError
 
 
 class Linking(commands.Cog):
@@ -24,7 +24,7 @@ class Linking(commands.Cog):
             target = member or interaction.user
             by_staff = target.id != interaction.user.id
             if by_staff and not await is_staff(interaction, "MA"):
-                raise LinkError("Only admins or MA can link other members.")
+                raise UserError("Only admins or MA can link other members.")
             found = await self.bot.linking.link(
                 interaction.guild_id, target.id, target.name, nation, by_staff
             )
@@ -42,7 +42,7 @@ class Linking(commands.Cog):
             target = member or interaction.user
             by_staff = target.id != interaction.user.id
             if by_staff and not await is_staff(interaction, "MA"):
-                raise LinkError("Only admins or MA can unlink other members.")
+                raise UserError("Only admins or MA can unlink other members.")
             await self.bot.linking.unlink(interaction.guild_id, target.id, by_staff)
             return f"Unlinked {target.mention}."
 

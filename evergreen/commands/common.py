@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 
 import discord
 
-from evergreen.services.linking import LinkError
+from evergreen.errors import UserError
 
 log = logging.getLogger("evergreen.commands")
 
@@ -22,7 +22,7 @@ async def reply(interaction: discord.Interaction, action: Callable[[], Awaitable
     await interaction.response.defer(ephemeral=True, thinking=True)
     try:
         message = await action()
-    except LinkError as error:
+    except UserError as error:
         message = str(error)
     except Exception:
         log.exception("Command failed in guild %s", interaction.guild_id)

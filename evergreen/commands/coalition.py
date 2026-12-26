@@ -4,7 +4,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from evergreen.commands.common import is_staff, reply
-from evergreen.services.linking import LinkError
+from evergreen.errors import UserError
 
 BLOCS = [
     app_commands.Choice(name=name, value=value)
@@ -20,7 +20,7 @@ BLOCS = [
 
 async def _require_fa(interaction: discord.Interaction) -> None:
     if not await is_staff(interaction, "FA"):
-        raise LinkError("Only admins or FA can change this.")
+        raise UserError("Only admins or FA can change this.")
 
 
 class Coalition(commands.Cog):
