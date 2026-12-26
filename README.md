@@ -30,3 +30,4 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Coalitions: `/coalition add`, `remove`, `list`
 - Do-Not-Raid: `/dnr top`, `/dnr check`
 - Counters: `/counter`
+- War rooms: `/warroom enable`, `disable` (the bot needs Manage Channels and Manage Roles)
