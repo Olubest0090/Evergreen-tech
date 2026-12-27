@@ -1,0 +1,45 @@
+Evergreen bot
+=============
+Copyright (C) 2026 Olubest0090 and Evergreen contributors.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation (see the LICENSE file). It is distributed without
+any warranty, without even the implied warranty of merchantability or fitness
+for a particular purpose.
+
+Anyone who uses the bot over a network can get its complete source code at
+https://github.com/Olubest0090/evergreen-tech (also via /source in Discord).
+
+Third-party code
+----------------
+The revenue calculation (evergreen/revenue/) is a Python port of code from
+Locutus, https://github.com/xdnw/locutus
+Copyright (c) xdnw and contributors, licensed under the GNU AGPL v3.
+
+Locutus files that were ported (Java to Python), and where they went
+(all paths under evergreen/revenue/):
+
+  apiv1/enums/ResourceType.java                    -> engine/resources.py
+  apiv1/enums/Continent.java                       -> engine/continent.py
+  apiv1/enums/city/building/Buildings.java         -> engine/buildings.py
+  apiv1/enums/city/building/imp/ABuilding.java,
+    AResourceBuilding.java, APowerBuilding.java,
+    ACommerceBuilding.java, FarmBuilding.java,
+    BuildingBuilder.java                           -> engine/buildings.py
+  apiv1/enums/city/JavaCity.java (Metrics)         -> engine/city.py
+  util/PW.java (City.profit, getNukePollution,
+    getRevenue)                                    -> engine/profit.py
+  apiv1/enums/MilitaryUnit.java (upkeep)           -> engine/military.py
+  db/entities/DBNation.java (getGrossModifier,
+    getMilitaryUpkeepFactor, getRads,
+    getTreasureBonusPct)                           -> engine/nation.py
+  apiv1/enums/NationColor.java (trade bonus)       -> adapter.py
+
+Changes to the ported code:
+  - Translated from Java to Python. For military research upkeep, see the header
+    of engine/military.py.
+  - Data comes from the Politics & War API v3 (adapter.py).
+  - December 2026: moved from the earlier Evergreen bot into this repository;
+    import paths updated, the API key is now supplied per server, and error
+    notes no longer include raw error text.
