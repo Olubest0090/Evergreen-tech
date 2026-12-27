@@ -25,6 +25,7 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 ## Features
 
 - War alerts (offensive and defensive)
+- Milcom server: `/server code`, `link`, `unlink`
 - Nation linking: `/link`, `/unlink`, `/whois`
 - Government roles: `/govrole set`, `/govrole list`
 - Coalitions: `/coalition add`, `remove`, `list`

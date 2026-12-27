@@ -39,6 +39,7 @@ from evergreen.services.outreach import OutreachService
 from evergreen.services.recruiting import RecruitingService
 from evergreen.services.revenue import RevenueService
 from evergreen.services.roster import RosterService
+from evergreen.services.server_links import ServerLinkService
 from evergreen.services.setup import SetupService
 from evergreen.services.spy_alerts import SpyAlertService
 from evergreen.services.war_alerts import WarAlertService
@@ -48,6 +49,7 @@ from evergreen.utils.crypto import SecretBox
 log = logging.getLogger("evergreen")
 EXTENSIONS = (
     "evergreen.commands.setup",
+    "evergreen.commands.server",
     "evergreen.commands.link",
     "evergreen.commands.govrole",
     "evergreen.commands.coalition",
@@ -119,6 +121,7 @@ class EvergreenBot(commands.Bot):
         self.outreach = OutreachService(
             MessagingApi(self.session), guilds, self.outreach_repo, box
         )
+        self.server_links = ServerLinkService(guilds)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

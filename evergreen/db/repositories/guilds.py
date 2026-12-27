@@ -1,4 +1,4 @@
-"""Servers, their alliances, credentials and channels."""
+"""Servers, their alliances, credentials, channels and links."""
 from evergreen.db.client import Database
 
 
@@ -45,6 +45,38 @@ class GuildRepository:
 
     async def credentials(self, guild_id: int) -> list[dict]:
         return await self._db.select("alliance_credentials", guild_id=guild_id)
+
+    async def main_of(self, guild_id: int) -> int | None:
+        """The main server, if this is a linked milcom server."""
+        rows = await self._db.select("server_links", milcom_guild_id=guild_id)
+        return rows[0]["main_guild_id"] if rows else None
+
+    async def milcom_of(self, guild_id: int) -> int | None:
+        rows = await self._db.select("server_links", main_guild_id=guild_id)
+        return rows[0]["milcom_guild_id"] if rows else None
+
+    async def save_link(
+        self, main_id: int, milcom_id: int | None, code_hash: str | None, expires: str | None
+    ) -> None:
+        row = {
+            "main_guild_id": main_id,
+            "milcom_guild_id": milcom_id,
+            "code_hash": code_hash,
+            "code_expires_at": expires,
+        }
+        await self._db.upsert("server_links", row, "main_guild_id")
+
+    async def link_by_code(self, code_hash: str) -> dict | None:
+        rows = await self._db.select("server_links", code_hash=code_hash)
+        return rows[0] if rows else None
+
+    async def alliance_name(self, alliance_id: int) -> str:
+        rows = await self._db.select("alliances", alliance_id=alliance_id)
+        return rows[0]["name"] if rows else str(alliance_id)
+
+    async def remove_alliances(self, guild_id: int) -> None:
+        """Also removes the keys and alert history that depend on them."""
+        await self._db.delete("guild_alliances", guild_id=guild_id)
 
     async def all_credentials(self) -> list[dict]:
         return await self._db.select("alliance_credentials")

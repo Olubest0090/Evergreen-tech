@@ -21,6 +21,8 @@ TYPES = [
 async def _require_ia(interaction: discord.Interaction) -> None:
     if not await is_staff(interaction, "IA"):
         raise UserError("Only admins or IA can use this.")
+    if await interaction.client.guild_repo.main_of(interaction.guild_id):
+        raise UserError("Manage recruiting messages on the main server.")
 
 
 class MessageModal(discord.ui.Modal, title="Recruiting message"):
