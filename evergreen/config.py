@@ -11,6 +11,7 @@ class Config:
     supabase_url: str
     supabase_service_key: str
     encryption_key: str
+    pnw_bot_key: str = ""  # optional: lets /accept accept in game
 
 
 def load_config() -> Config:
@@ -20,4 +21,4 @@ def load_config() -> Config:
     missing = [name for name in names if not os.environ.get(name)]
     if missing:
         raise RuntimeError(f"Missing environment variables: {', '.join(missing)}")
-    return Config(*(os.environ[name] for name in names))
+    return Config(*(os.environ[name] for name in names), os.environ.get("PNW_BOT_KEY", ""))

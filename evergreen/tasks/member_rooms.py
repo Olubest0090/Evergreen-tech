@@ -39,6 +39,16 @@ class MemberRooms(commands.Cog):
     async def cog_unload(self) -> None:
         self.sweep.cancel()
 
+    async def ensure_room(
+        self, guild: discord.Guild, member: Member, user: discord.Member
+    ) -> discord.TextChannel:
+        """The member's room, created if it does not exist yet."""
+        async with self._locks[guild.id]:
+            for channel, (_, nation_id, _) in _rooms(guild):
+                if nation_id == member.nation_id:
+                    return channel
+            return await self._create(guild, member, user)
+
     async def sync(self, guild: discord.Guild, preview: bool) -> str:
         """Create and move rooms, and remove those no longer needed."""
         async with self._locks[guild.id]:
@@ -98,7 +108,9 @@ class MemberRooms(commands.Cog):
             await channel.edit(category=await self._category(channel.guild, wanted))
         return 1
 
-    async def _create(self, guild, member: Member, user: discord.Member) -> None:
+    async def _create(
+        self, guild, member: Member, user: discord.Member
+    ) -> discord.TextChannel:
         overwrites = {
             guild.default_role: discord.PermissionOverwrite(view_channel=False),
             guild.me: ACCESS,
@@ -107,7 +119,7 @@ class MemberRooms(commands.Cog):
         role_id = await self.bot.member_rooms.staff_role_id(guild.id)
         if role_id and (role := guild.get_role(role_id)):
             overwrites[role] = ACCESS
-        await guild.create_text_channel(
+        return await guild.create_text_channel(
             member.name[:100],
             category=await self._category(guild, category_name(member.cities)),
             topic=topic_for(member.alliance_id, member.nation_id, user.id),
