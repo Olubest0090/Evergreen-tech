@@ -43,3 +43,8 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Alliance audit: `/audit`
 - Member rooms: `/memberrooms` (previews by default), `/activity`
 - Recruiting: `/recruit setup`, `/accept`
+- Revenue: `/revenue`
+
+## License
+
+GNU AGPL v3. See `LICENSE` and `NOTICE`. `/source` gives users the code.

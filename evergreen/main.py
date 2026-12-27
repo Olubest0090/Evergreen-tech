@@ -34,6 +34,7 @@ from evergreen.services.finder import FinderService
 from evergreen.services.linking import LinkingService
 from evergreen.services.member_rooms import MemberRoomService
 from evergreen.services.recruiting import RecruitingService
+from evergreen.services.revenue import RevenueService
 from evergreen.services.roster import RosterService
 from evergreen.services.setup import SetupService
 from evergreen.services.spy_alerts import SpyAlertService
@@ -60,6 +61,7 @@ EXTENSIONS = (
     "evergreen.commands.audit",
     "evergreen.commands.member_rooms",
     "evergreen.commands.recruit",
+    "evergreen.commands.revenue",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
@@ -107,6 +109,7 @@ class EvergreenBot(commands.Bot):
         self.recruiting = RecruitingService(
             RecruitApi(self.session, self.config.pnw_bot_key), guilds, MemberRepository(db), box
         )
+        self.revenue = RevenueService(self.session, guilds, MemberRepository(db), box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands
