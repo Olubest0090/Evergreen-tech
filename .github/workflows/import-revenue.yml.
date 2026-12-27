@@ -1,0 +1,34 @@
+name: Import revenue engine
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import-revenue.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the files exactly from the earlier bot
+        run: |
+          git clone -q https://github.com/Olubest0090/Evergreen-bot.git /tmp/old
+          git -C /tmp/old checkout -q 4fe3acfc7285ed145fba8f7874e69952f33f747a
+          OLD=/tmp/old
+          mkdir -p evergreen/revenue/engine
+          cp "$OLD"/utils/pw_revenue/*.py evergreen/revenue/engine/
+          cp "$OLD"/utils/revenue_locutus.py evergreen/revenue/adapter.py
+          sed -i 's/utils\.pw_revenue/evergreen.revenue.engine/g' evergreen/revenue/engine/*.py evergreen/revenue/adapter.py
+          sed -i "s/api_key={os\.environ\['PNW_API_KEY'\]}/api_key={API_KEY.get()}/" evergreen/revenue/adapter.py
+          sed -i 's/{str(e)\[:60\]}/{type(e).__name__}/g' evergreen/revenue/adapter.py
+          sed -i 's/^import os$/from contextvars import ContextVar/' evergreen/revenue/adapter.py
+          sed -i '/^REQUEST_TIMEOUT = 25$/a API_KEY: ContextVar[str] = ContextVar("pnw_api_key")  # set per server' evergreen/revenue/adapter.py
+          curl -fsSL https://www.gnu.org/licenses/agpl-3.0.txt -o LICENSE
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LICENSE evergreen/revenue
+          git commit -qm "Add revenue engine and license"
+          git push
+          
