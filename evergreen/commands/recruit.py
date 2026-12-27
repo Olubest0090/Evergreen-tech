@@ -1,4 +1,4 @@
-"""/recruit setup and /accept."""
+"""/newmember setup and /accept."""
 import logging
 
 import discord
@@ -22,12 +22,14 @@ def _check_role(interaction: discord.Interaction, role: discord.Role) -> None:
 
 
 class Recruit(commands.Cog):
-    recruit = app_commands.Group(name="recruit", description="Recruiting", guild_only=True)
+    newmember = app_commands.Group(
+        name="newmember", description="New member roles and welcome", guild_only=True
+    )
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @recruit.command(name="setup", description="Choose the roles new members get")
+    @newmember.command(name="setup", description="Choose the roles new members get")
     @app_commands.describe(senior_role="Given instead from a city count")
     async def configure(
         self,
@@ -39,7 +41,7 @@ class Recruit(commands.Cog):
     ) -> None:
         async def action() -> str:
             if not interaction.permissions.administrator:
-                raise UserError("Only administrators can set up recruiting.")
+                raise UserError("Only administrators can set this up.")
             for role in filter(None, (member_role, senior_role)):
                 _check_role(interaction, role)
             await self.bot.guild_repo.ensure(interaction.guild_id, interaction.guild.name)
@@ -52,7 +54,7 @@ class Recruit(commands.Cog):
                     "welcome": welcome.replace("\\n", "\n"),
                 }
             )
-            return "Recruiting is set up. City roles such as C1-10 are used if they exist."
+            return "Saved. City roles such as C1-10 are used if they exist."
 
         await reply(interaction, action)
 
@@ -69,7 +71,7 @@ class Recruit(commands.Cog):
                 raise UserError("Only admins or IA can accept applicants.")
             settings = await self.bot.recruits.settings(interaction.guild_id)
             if not settings:
-                raise UserError("Run /recruit setup first.")
+                raise UserError("Run /newmember setup first.")
             topic = getattr(interaction.channel, "topic", None) or ""
             ticket = interaction.channel if topic.startswith(TICKET_TOPIC) else None
             target = applicant

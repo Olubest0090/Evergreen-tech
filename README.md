@@ -42,8 +42,9 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Interview tickets: `/ticket setup`
 - Alliance audit: `/audit`
 - Member rooms: `/memberrooms` (previews by default), `/activity`
-- Recruiting: `/recruit setup`, `/accept`
+- New members: `/newmember setup`, `/accept`
 - Revenue: `/revenue`
+- In-game recruiting messages: `/recruiting setup`, `output`, `list`, `stop`, `test`
 
 ## License
 
