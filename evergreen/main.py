@@ -19,6 +19,7 @@ from evergreen.db.client import Database
 from evergreen.db.repositories.coalitions import CoalitionRepository
 from evergreen.db.repositories.features import FeatureRepository
 from evergreen.db.repositories.guilds import GuildRepository
+from evergreen.db.repositories.knowledge import KnowledgeRepository
 from evergreen.db.repositories.members import MemberRepository
 from evergreen.db.repositories.outreach import OutreachRepository
 from evergreen.db.repositories.recruits import RecruitRepository
@@ -34,6 +35,7 @@ from evergreen.services.audit import AuditService
 from evergreen.services.coalitions import CoalitionService
 from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
+from evergreen.services.knowledge import KnowledgeService
 from evergreen.services.linking import LinkingService
 from evergreen.services.member_rooms import MemberRoomService
 from evergreen.services.outreach import OutreachService
@@ -71,6 +73,7 @@ EXTENSIONS = (
     "evergreen.commands.revenue",
     "evergreen.commands.recruiting",
     "evergreen.commands.war_card",
+    "evergreen.commands.knowledge",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
@@ -126,6 +129,8 @@ class EvergreenBot(commands.Bot):
         )
         self.server_links = ServerLinkService(guilds)
         self.war_details = WarDetailService(WarDetailsApi(self.session), guilds, box)
+        self.knowledge_repo = KnowledgeRepository(db)
+        self.knowledge = KnowledgeService(self.knowledge_repo, guilds)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands
