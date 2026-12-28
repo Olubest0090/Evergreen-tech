@@ -4,6 +4,7 @@ import logging
 import discord
 from discord.ext import commands, tasks
 
+from evergreen.commands.war_card import build_card
 from evergreen.models.war import War
 from evergreen.services.counter import FEATURE
 from evergreen.services.counter_rules import is_fresh
@@ -37,7 +38,15 @@ class WarAlerts(commands.Cog):
 
     async def _send(self, channel_id: int, war: War) -> None:
         channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
-        await channel.send(embed=war_embed(war))
+        our_id = war.defender_id if war.side == "defense" else war.attacker_id
+        try:
+            embed, view = await build_card(self.bot, channel.guild.id, war.war_id, our_id)
+        except Exception:
+            # The alert matters more than the detail
+            log.exception("Could not load war %s", war.war_id)
+            await channel.send(embed=war_embed(war))
+        else:
+            await channel.send(embed=embed, view=view)
         if war.side == "defense" and is_fresh(war.turns_left):
             try:
                 await self._ask_counters(channel.guild, war)

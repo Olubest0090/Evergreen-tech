@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import discord
 from discord.ext import commands, tasks
 
+from evergreen.commands.war_card import build_card
 from evergreen.services.war_room_rules import Enemy, is_expired
 
 log = logging.getLogger("evergreen.war_rooms")
@@ -77,11 +78,20 @@ class WarRooms(commands.Cog):
                 f"War room for **{enemy.name}**\n"
                 f"https://politicsandwar.com/nation/id={enemy.nation_id}"
             )
+            await self._post_cards(channel, enemy)
             return
         if {t.id for t in channel.overwrites} != {t.id for t in overwrites}:
             await channel.edit(overwrites=overwrites)
         if room["ended_at"]:  # fighting again
             await self.bot.war_room_repo.save(guild.id, enemy.nation_id, channel.id)
+
+    async def _post_cards(self, channel: discord.TextChannel, enemy: Enemy) -> None:
+        for war_id, our_id in sorted(enemy.wars):
+            try:
+                embed, view = await build_card(self.bot, channel.guild.id, war_id, our_id)
+                await channel.send(embed=embed, view=view)
+            except Exception:
+                log.exception("Could not post war %s in its room", war_id)
 
     async def _close(self, guild: discord.Guild, room: dict) -> None:
         now = datetime.now(timezone.utc)

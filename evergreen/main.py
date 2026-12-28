@@ -13,6 +13,7 @@ from evergreen.api.pw_client import PWClient
 from evergreen.api.recruit import RecruitApi
 from evergreen.api.spies import SpyApi
 from evergreen.api.targets import TargetApi
+from evergreen.api.war_details import WarDetailsApi
 from evergreen.config import Config, load_config
 from evergreen.db.client import Database
 from evergreen.db.repositories.coalitions import CoalitionRepository
@@ -43,6 +44,7 @@ from evergreen.services.server_links import ServerLinkService
 from evergreen.services.setup import SetupService
 from evergreen.services.spy_alerts import SpyAlertService
 from evergreen.services.war_alerts import WarAlertService
+from evergreen.services.war_details import WarDetailService
 from evergreen.services.war_rooms import WarRoomService
 from evergreen.utils.crypto import SecretBox
 
@@ -68,6 +70,7 @@ EXTENSIONS = (
     "evergreen.commands.recruit",
     "evergreen.commands.revenue",
     "evergreen.commands.recruiting",
+    "evergreen.commands.war_card",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
@@ -122,6 +125,7 @@ class EvergreenBot(commands.Bot):
             MessagingApi(self.session), guilds, self.outreach_repo, box
         )
         self.server_links = ServerLinkService(guilds)
+        self.war_details = WarDetailService(WarDetailsApi(self.session), guilds, box)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

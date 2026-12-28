@@ -12,6 +12,7 @@ class Enemy:
     nation_id: int
     name: str
     our_nations: set[int] = field(default_factory=set)
+    wars: set[tuple[int, int]] = field(default_factory=set)  # (war id, our nation)
 
 
 def group_by_enemy(wars: list[War]) -> dict[int, Enemy]:
@@ -22,7 +23,9 @@ def group_by_enemy(wars: list[War]) -> dict[int, Enemy]:
         defender = (war.defender_id, war.defender_name)
         theirs, ours = (attacker, defender) if war.side == "defense" else (defender, attacker)
         if theirs[0]:
-            enemies.setdefault(theirs[0], Enemy(*theirs)).our_nations.add(ours[0])
+            enemy = enemies.setdefault(theirs[0], Enemy(*theirs))
+            enemy.our_nations.add(ours[0])
+            enemy.wars.add((war.war_id, ours[0]))
     return enemies
 
 
