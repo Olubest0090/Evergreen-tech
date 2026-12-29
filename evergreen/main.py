@@ -5,6 +5,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
+from evergreen.api.ai import AiClient
 from evergreen.api.audit import AuditApi
 from evergreen.api.combat import CombatApi
 from evergreen.api.members import MemberApi
@@ -33,6 +34,7 @@ from evergreen.db.repositories.war_rooms import WarRoomRepository
 from evergreen.db.repositories.wars import WarRepository
 from evergreen.services.advisor import AdvisorService
 from evergreen.services.audit import AuditService
+from evergreen.services.chat import ChatService
 from evergreen.services.coalitions import CoalitionService
 from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
@@ -77,6 +79,7 @@ EXTENSIONS = (
     "evergreen.commands.war_card",
     "evergreen.commands.knowledge",
     "evergreen.commands.spy_finder",
+    "evergreen.commands.chat",
     "evergreen.tasks.war_alerts",
     "evergreen.tasks.war_rooms",
     "evergreen.tasks.spy_alerts",
@@ -141,6 +144,10 @@ class EvergreenBot(commands.Bot):
             CoalitionRepository(db),
             box,
         )
+        ai = AiClient(
+            self.session, self.config.ai_api_url, self.config.ai_api_key, self.config.ai_model
+        )
+        self.chat = ChatService(ai, self.knowledge)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

@@ -46,7 +46,8 @@ See [docs/STRUCTURE.md](docs/STRUCTURE.md) for how the code is organized.
 - Member rooms: `/memberrooms` (previews by default), `/activity`
 - New members: `/newmember setup`, `/accept`
 - Revenue: `/revenue`
-- Verified answers: `/ask`, `/knowledge add`, `import`, `list`, `remove`
+- Chat: mention the bot or use `/ask` (stored answers first, then friendly chat)
+- Verified answers: `/knowledge` commands: `/knowledge add`, `import`, `list`, `remove`
 - In-game recruiting messages: `/recruiting setup`, `output`, `list`, `stop`, `test`
 
 ## License

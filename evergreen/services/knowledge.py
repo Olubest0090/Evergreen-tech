@@ -14,10 +14,11 @@ class KnowledgeService:
         """A milcom server shares its main server's answers."""
         return await self._guilds.main_of(guild_id) or guild_id
 
-    async def ask(self, guild_id: int, question: str) -> str:
+    async def lookup(self, guild_id: int, question: str) -> str | None:
+        """The stored answer, or None if there is none."""
         server = await self._repo.entries(await self.owner(guild_id))
         entry = best_answer(question, server, await self._repo.entries(GAME))
         if not entry:
-            return "I don't know. I have no verified answer for that, so please ask government."
+            return None
         source = f"\nSource: <{entry['source']}>" if entry["source"] else ""
         return f"{entry['answer']}{source}"

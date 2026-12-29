@@ -6,6 +6,7 @@ from discord.ext import commands
 from evergreen.commands.common import is_staff, reply
 from evergreen.errors import UserError
 from evergreen.services.knowledge_rules import parse_lines
+from evergreen.utils.catalogue import command_catalogue
 
 MAX_BYTES = 100_000
 
@@ -23,13 +24,19 @@ class Knowledge(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @app_commands.command(description="Ask about the game or the alliance")
+    @app_commands.command(description="Ask me something")
     @app_commands.guild_only()
     async def ask(
         self, interaction: discord.Interaction, question: app_commands.Range[str, 2, 300]
     ) -> None:
         async def action() -> str:
-            return await self.bot.knowledge.ask(interaction.guild_id, question)
+            return await self.bot.chat.answer(
+                interaction.guild_id,
+                interaction.channel_id,
+                interaction.user.id,
+                question,
+                command_catalogue(self.bot.tree),
+            )
 
         await reply(interaction, action)
 
