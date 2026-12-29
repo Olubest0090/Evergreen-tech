@@ -36,7 +36,18 @@ Locutus files that were ported (Java to Python), and where they went
     getTreasureBonusPct)                           -> engine/nation.py
   apiv1/enums/NationColor.java (trade bonus)       -> adapter.py
 
-Changes to the ported code:
+The spy operation formulas are also a Python port from Locutus (same
+copyright and license), ported in December 2026:
+
+  discord/util/SpyCount.java (odds, spies needed,
+    kills, losses, net damage)                     -> evergreen/services/spy_math.py
+  discord/util/Operation.java                      -> evergreen/services/spy_math.py
+  discord/apiv1/enums/MilitaryUnit.java (costs)    -> evergreen/services/spy_math.py
+
+Changes: translated to Python; unit costs use fixed typical prices; hidden spy
+counts are assumed to be full; odds use the number of spies actually sent.
+
+Changes to the ported revenue code:
   - Translated from Java to Python. For military research upkeep, see the header
     of engine/military.py.
   - Data comes from the Politics & War API v3 (adapter.py).
