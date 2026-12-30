@@ -8,6 +8,7 @@ from discord.ext import commands
 from evergreen.api.ai import AiClient
 from evergreen.api.audit import AuditApi
 from evergreen.api.combat import CombatApi
+from evergreen.api.game import GameApi
 from evergreen.api.members import MemberApi
 from evergreen.api.messaging import MessagingApi
 from evergreen.api.pw_client import PWClient
@@ -16,6 +17,7 @@ from evergreen.api.spies import SpyApi
 from evergreen.api.spy_targets import SpyTargetApi
 from evergreen.api.targets import TargetApi
 from evergreen.api.war_details import WarDetailsApi
+from evergreen.api.wiki import WikiClient
 from evergreen.config import Config, load_config
 from evergreen.db.client import Database
 from evergreen.db.repositories.coalitions import CoalitionRepository
@@ -38,6 +40,7 @@ from evergreen.services.chat import ChatService
 from evergreen.services.coalitions import CoalitionService
 from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
+from evergreen.services.guides import GuideService
 from evergreen.services.knowledge import KnowledgeService
 from evergreen.services.linking import LinkingService
 from evergreen.services.live import LiveService
@@ -148,8 +151,9 @@ class EvergreenBot(commands.Bot):
         ai = AiClient(
             self.session, self.config.ai_api_url, self.config.ai_api_key, self.config.ai_model
         )
-        live = LiveService(api, guilds, MemberRepository(db), box)
-        self.chat = ChatService(ai, self.knowledge, live)
+        live = LiveService(GameApi(self.session), guilds, MemberRepository(db), box)
+        guides = GuideService(WikiClient(self.session), ai)
+        self.chat = ChatService(ai, self.knowledge, live, guides)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

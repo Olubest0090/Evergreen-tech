@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 
 from evergreen.api.ai import AiClient, AiError
 from evergreen.services import chat_rules
+from evergreen.services.guides import GuideService
 from evergreen.services.knowledge import KnowledgeService
 from evergreen.services.live import LiveService
 
@@ -26,11 +27,21 @@ Commands:
 """
 
 
+def _names(catalogue: str) -> set[str]:
+    """Top-level command names."""
+    return {line.split()[0].lstrip("/") for line in catalogue.splitlines() if line}
+
+
 class ChatService:
     def __init__(
-        self, ai: AiClient, knowledge: KnowledgeService, live: LiveService | None = None
+        self,
+        ai: AiClient,
+        knowledge: KnowledgeService,
+        live: LiveService | None = None,
+        guides: GuideService | None = None,
     ) -> None:
         self._ai, self._knowledge, self._live = ai, knowledge, live
+        self._guides = guides
         # A short memory per person and channel, lost on restart
         self._memory: defaultdict[tuple, deque] = defaultdict(lambda: deque(maxlen=6))
 
@@ -50,6 +61,8 @@ class ChatService:
                 return "I couldn't reach the game data right now. Please try again."
         if stored := await self._knowledge.lookup(guild_id, question):
             return stored
+        if self._guides and (guide := await self._guides.answer(question)):
+            return chat_rules.clean_reply(guide, _names(catalogue))
         if chat_rules.needs_source(question) or not self._ai.ready:
             return chat_rules.UNKNOWN_REPLY
         history = self._memory[(channel_id, user_id)]
@@ -63,8 +76,7 @@ class ChatService:
         except AiError as error:
             log.warning("Chat failed: %s", error)  # never log what people wrote
             return "I can't chat right now. Please try again in a moment."
-        names = {line.split()[0].lstrip("/") for line in catalogue.splitlines() if line}
-        reply = chat_rules.clean_reply(reply, names)
+        reply = chat_rules.clean_reply(reply, _names(catalogue))
         history.extend(
             ({"role": "user", "content": question}, {"role": "assistant", "content": reply})
         )

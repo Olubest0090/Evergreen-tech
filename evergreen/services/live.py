@@ -1,11 +1,12 @@
 """Answer questions about live game data. No AI model, so nothing is made up."""
 import re
 
-from evergreen.api.pw_client import PWClient
+from evergreen.api.game import GameApi
 from evergreen.db.repositories.guilds import GuildRepository
 from evergreen.db.repositories.members import MemberRepository
 from evergreen.errors import UserError
 from evergreen.models.nation import Nation
+from evergreen.services import live_text
 from evergreen.services.server import server_keys
 from evergreen.utils.crypto import SecretBox
 
@@ -58,7 +59,7 @@ def describe(nation: Nation) -> str:
 
 class LiveService:
     def __init__(
-        self, api: PWClient, guilds: GuildRepository, members: MemberRepository, box: SecretBox
+        self, api: GameApi, guilds: GuildRepository, members: MemberRepository, box: SecretBox
     ) -> None:
         self._api, self._guilds, self._members, self._box = api, guilds, members, box
 
@@ -66,6 +67,8 @@ class LiveService:
         """None if the question is not about live data."""
         if (name := alliance_asked(question)) is not None:
             return await self._headcount(guild_id, name)
+        if (general := await self._general(guild_id, question)) is not None:
+            return general
         found = intent(question)
         if not found:
             return None
@@ -82,6 +85,31 @@ class LiveService:
             return describe(nation) if nation else "I couldn't find that nation."
         except UserError as error:
             return str(error)
+
+    async def _general(self, guild_id: int, question: str) -> str | None:
+        """Prices, rankings, alliance profiles and nations by name."""
+        resource = live_text.price_asked(question)
+        top = live_text.top_asked(question)
+        alliance = live_text.alliance_profile_asked(question)
+        nation = live_text.nation_name_asked(question)
+        if resource is None and top is None and not alliance and not nation:
+            return None
+        try:
+            keys = await server_keys(self._guilds, self._box, guild_id)
+        except UserError as error:
+            return str(error)
+        key = next(iter(keys.values()))
+        if resource is not None:
+            return live_text.price_reply(await self._api.prices(key), resource)
+        if top is not None:
+            return live_text.top_reply(await self._api.top(key, top))
+        if alliance:
+            found = await self._api.find_alliance(key, alliance)
+            if not found:
+                return "I couldn't find an alliance with that exact name."
+            return live_text.profile_reply(await self._api.profile(key, found[0]))
+        result = await self._api.find_nation(key, nation)
+        return describe(result) if result else "I couldn't find a nation with that exact name."
 
     async def _headcount(self, guild_id: int, name: str) -> str | None:
         """None if no alliance has that name, so ordinary questions go on to chat."""
