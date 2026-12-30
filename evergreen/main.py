@@ -40,6 +40,7 @@ from evergreen.services.counter import CounterService
 from evergreen.services.finder import FinderService
 from evergreen.services.knowledge import KnowledgeService
 from evergreen.services.linking import LinkingService
+from evergreen.services.live import LiveService
 from evergreen.services.member_rooms import MemberRoomService
 from evergreen.services.outreach import OutreachService
 from evergreen.services.recruiting import RecruitingService
@@ -147,7 +148,8 @@ class EvergreenBot(commands.Bot):
         ai = AiClient(
             self.session, self.config.ai_api_url, self.config.ai_api_key, self.config.ai_model
         )
-        self.chat = ChatService(ai, self.knowledge)
+        live = LiveService(api, guilds, MemberRepository(db), box)
+        self.chat = ChatService(ai, self.knowledge, live)
         for extension in EXTENSIONS:
             await self.load_extension(extension)
         await self.tree.sync()  # global, so every server gets the commands

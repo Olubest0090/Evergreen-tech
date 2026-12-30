@@ -21,7 +21,10 @@ class Chat(commands.Cog):
         for mention in (f"<@{self.bot.user.id}>", f"<@!{self.bot.user.id}>"):
             text = text.replace(mention, "")
         text = text.strip()[:1000]
-        if not text or self._cooldown.get_bucket(message).update_rate_limit():
+        if self._cooldown.get_bucket(message).update_rate_limit():
+            return
+        if not text:
+            await message.reply("Hi! Ask me anything.", mention_author=False)
             return
         async with message.channel.typing():
             answer = await self.bot.chat.answer(

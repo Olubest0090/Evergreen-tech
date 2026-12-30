@@ -1,10 +1,11 @@
-"""Answer a member: stored facts first, then friendly chat."""
+"""Answer a member: live data, then stored facts, then friendly chat."""
 import logging
 from collections import defaultdict, deque
 
 from evergreen.api.ai import AiClient, AiError
 from evergreen.services import chat_rules
 from evergreen.services.knowledge import KnowledgeService
+from evergreen.services.live import LiveService
 
 log = logging.getLogger("evergreen.chat")
 
@@ -26,8 +27,10 @@ Commands:
 
 
 class ChatService:
-    def __init__(self, ai: AiClient, knowledge: KnowledgeService) -> None:
-        self._ai, self._knowledge = ai, knowledge
+    def __init__(
+        self, ai: AiClient, knowledge: KnowledgeService, live: LiveService | None = None
+    ) -> None:
+        self._ai, self._knowledge, self._live = ai, knowledge, live
         # A short memory per person and channel, lost on restart
         self._memory: defaultdict[tuple, deque] = defaultdict(lambda: deque(maxlen=6))
 
@@ -38,6 +41,13 @@ class ChatService:
             return chat_rules.KEY_REPLY
         if chat_rules.asks_identity(question):
             return chat_rules.NAME_REPLY
+        if self._live:
+            try:
+                if data := await self._live.answer(guild_id, user_id, question):
+                    return data[:2000]
+            except Exception as error:
+                log.warning("Live data failed: %s", type(error).__name__)
+                return "I couldn't reach the game data right now. Please try again."
         if stored := await self._knowledge.lookup(guild_id, question):
             return stored
         if chat_rules.needs_source(question) or not self._ai.ready:
