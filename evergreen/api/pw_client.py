@@ -42,6 +42,10 @@ _FIGHTERS = """query($id: [Int]) {
   } } }
 }"""
 
+_HEADCOUNT = """query($id: [Int]) {
+  alliances(id: $id, first: 1) { data { nations { alliance_position vacation_mode_turns } } }
+}"""
+
 
 class PWApiError(Exception):
     """The API failed. Messages never include the API key."""
@@ -96,6 +100,16 @@ class PWClient:
         variables = {"id": [search]} if isinstance(search, int) else {"name": [search]}
         rows = (await self._query(api_key, _ALLIANCE, variables))["alliances"]["data"]
         return (int(rows[0]["id"]), rows[0]["name"]) if rows else None
+
+    async def headcount(self, api_key: str, alliance_id: int) -> tuple[int, int, int]:
+        """(members, of them in vacation mode, applicants)."""
+        rows = (await self._query(api_key, _HEADCOUNT, {"id": [alliance_id]}))["alliances"]["data"]
+        if not rows:
+            raise PWApiError(f"No data for alliance {alliance_id}")
+        nations = rows[0]["nations"]
+        members = [n for n in nations if n.get("alliance_position") != "APPLICANT"]
+        away = sum(1 for n in members if n.get("vacation_mode_turns"))
+        return len(members), away, len(nations) - len(members)
 
     async def top_alliance_ids(self, api_key: str, limit: int) -> set[int]:
         rows = (await self._query(api_key, _TOP, {"limit": limit}))["alliances"]["data"]

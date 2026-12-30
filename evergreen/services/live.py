@@ -18,7 +18,22 @@ _MINE = re.compile(
     r"\b(what|show|check|how)\b.{0,30}\bmy (nation|stats|score|city count|cities)\b", re.I
 )
 _OTHER = re.compile(r"nation/id=(\d+)|\bnation #?(\d{3,9})\b", re.I)
+_COUNT = re.compile(
+    r"\bhow many (?:members|nations|players|people)\b(?:\s+(?:are|is))?(?:\s+there)?"
+    r"\s+(?:in|does)\s+(.+?)(?:\s+alliance)?(?:\s+have)?\s*[?.!]*$",
+    re.I,
+)
+_OURS = {"our", "us", "we", "this", "my"}
 NATION_URL = "https://politicsandwar.com/nation/id="
+
+
+def alliance_asked(question: str) -> str | None:
+    """The alliance in 'how many members are in X?', or '' for our own."""
+    match = _COUNT.search(question.strip())
+    if not match:
+        return None
+    name = match.group(1).strip()
+    return "" if name.lower() in _OURS else name
 
 
 def intent(question: str) -> tuple[str, int] | None:
@@ -49,6 +64,8 @@ class LiveService:
 
     async def answer(self, guild_id: int, user_id: int, question: str) -> str | None:
         """None if the question is not about live data."""
+        if (name := alliance_asked(question)) is not None:
+            return await self._headcount(guild_id, name)
         found = intent(question)
         if not found:
             return None
@@ -65,6 +82,24 @@ class LiveService:
             return describe(nation) if nation else "I couldn't find that nation."
         except UserError as error:
             return str(error)
+
+    async def _headcount(self, guild_id: int, name: str) -> str | None:
+        """None if no alliance has that name, so ordinary questions go on to chat."""
+        try:
+            keys = await server_keys(self._guilds, self._box, guild_id)
+        except UserError as error:
+            return str(error)
+        own_id, key = next(iter(keys.items()))
+        found = await self._api.find_alliance(key, name) if name else (own_id, "Our alliance")
+        if not found and name.lower().startswith("the "):
+            found = await self._api.find_alliance(key, name[4:])
+        if not found:
+            return None
+        members, away, applicants = await self._api.headcount(key, found[0])
+        return (
+            f"**{found[1]}** has {members} members right now, "
+            f"{away} of them in vacation mode, plus {applicants} applicants."
+        )
 
     async def _wars(self, keys: dict[int, str], nation_id: int) -> str:
         lines = []
